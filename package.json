@@ -1,0 +1,11 @@
+{
+  "name": "firstrun",
+  "version": "0.1.0",
+  "description": "Check npm quickstarts and verify a README correction in a fresh container",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "bin": {"firstrun": "./cli.js"},
+  "engines": {"node": ">=22"},
+  "scripts": {"test": "node --test tests.js"}
+}

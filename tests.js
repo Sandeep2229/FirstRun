@@ -1,0 +1,63 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {mkdtempSync,writeFileSync,rmSync,readFileSync,cpSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {spawnSync} from 'node:child_process'
+import {inspect} from './inspect.js'
+
+function fixture(t, commands, scripts={start:'node server.js'}) {
+  const root=mkdtempSync(join(tmpdir(),'first-'))
+  t.after(()=>rmSync(root,{recursive:true,force:true}))
+  writeFileSync(join(root,'README.md'),'## Getting Started\r\n~~~bash\r\n'+commands+'\r\n~~~\r\n## Deploy\n~~~sh\nnpm run other\n~~~')
+  writeFileSync(join(root,'package.json'),JSON.stringify({scripts}))
+  return inspect(root)
+}
+function run(dir,...args){
+  return spawnSync(process.execPath,['cli.js','check',dir,'--json',...args],{encoding:'utf8'})
+}
+test('limits parsing to setup and accepts shell prompts',t=>{
+  const result=fixture(t,'$ npm i\nnpm start')
+  assert.deepEqual(result.problems,[])
+  assert.equal(result.steps.length,2)
+})
+test('reports missing lockfile',t=>{
+  assert.match(fixture(t,'npm ci\nnpm start').problems[0].reason,/lockfile/)
+})
+test('does not guess between startup scripts',t=>{
+  assert.equal(fixture(t,'npm run dev',{start:'a',serve:'b'}).problems[0].fix,undefined)
+})
+test('unsupported shell syntax blocks execution',t=>{
+  assert.match(fixture(t,'npm start && echo done').problems[0].reason,/Unsupported/)
+})
+test('rejects incomplete setup',t=>{
+  assert.match(fixture(t,'npm install').problems[0].reason,/server/)
+})
+test('static mode identifies a precise repair without executing anything',()=>{
+  const result=run('demo')
+  const data=JSON.parse(result.stdout)
+  assert.equal(result.status,1)
+  assert.equal(data.original,undefined)
+  assert.equal(data.problems[0].line,6)
+  assert.equal(data.problems[0].fix,'npm run start')
+  assert.equal(data.path,'/health')
+})
+test('network requires explicit verification',()=>{
+  assert.equal(run('demo','--network').status,2)
+})
+test('offline repair and corrected README',{skip:!process.env.FIRSTRUN_DOCKER},t=>{
+  const original=readFileSync('demo/README.md','utf8')
+  const result=run('demo','--verify')
+  const data=JSON.parse(result.stdout)
+  assert.equal(result.status,1)
+  assert.equal(data.original.passed,false)
+  assert.equal(data.repair.passed,true,JSON.stringify(data))
+  assert.equal(readFileSync('demo/README.md','utf8'),original)
+  const root=mkdtempSync(join(tmpdir(),'first-'))
+  t.after(()=>rmSync(root,{recursive:true,force:true}))
+  cpSync('demo',root,{recursive:true})
+  writeFileSync(join(root,'README.md'),original.replace('npm run dev','npm run start'))
+  const fixed=run(root,'--verify')
+  assert.equal(fixed.status,0,fixed.stdout)
+  assert.equal(JSON.parse(fixed.stdout).original.passed,true)
+})
