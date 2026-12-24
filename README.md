@@ -6,6 +6,8 @@
 
 FirstRun compares npm setup instructions with your package scripts. When a startup command has one obvious replacement, it can try both versions in separate disposable containers and check the HTTP response.
 
+[Example failure](demo/README.md) · [Instruction parser](inspect.js) · [Container probe](runner.cjs) · [Regression tests](tests.js)
+
 ## See a broken quickstart
 
 Install Node.js 22 or later. No npm dependencies are needed.
