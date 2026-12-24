@@ -24,8 +24,12 @@ export function inspect(root) {
         if (!section && /^(quick[ -]?start|getting started|local setup|installation)\b/i.test(heading[2]))
           section = heading[1].length
       }
-      const url = line.match(/http:\/\/(?:localhost|127\.0\.0\.1):(\d+)(\/[\w/-]*)?/)
-      if (section && url) { port = Number(url[1]); path = url[2] || '/' }
+      const url = line.match(/http:\/\/(?:localhost|127\.0\.0\.1):(\d+)([/?][^\s<>"\x60\]\)#]*)?/)
+      if (section && url) {
+        port = Number(url[1])
+        const target = (url[2] || '/').replace(/[.,;!]+$/, '')
+        path = target.startsWith('?') ? '/' + target : target
+      }
       continue
     }
     if (!section || !shell || !line || line.startsWith('#')) continue

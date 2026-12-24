@@ -61,3 +61,14 @@ test('offline repair and corrected README',{skip:!process.env.FIRSTRUN_DOCKER},t
   assert.equal(fixed.status,0,fixed.stdout)
   assert.equal(JSON.parse(fixed.stdout).original.passed,true)
 })
+
+test('preserves dotted health paths and query parameters in Markdown links', t => {
+  const result = fixture(t, 'npm start\n~~~\n[Check](http://localhost:8080/api/ready.json?mode=full&v=2#status)\n~~~text')
+  assert.equal(result.port, 8080)
+  assert.equal(result.path, '/api/ready.json?mode=full&v=2')
+})
+
+test('keeps query-only probes and excludes trailing prose punctuation', t => {
+  const result = fixture(t, 'npm start\n~~~\nTry http://127.0.0.1:3000?ready=true.\n~~~text')
+  assert.equal(result.path, '/?ready=true')
+})
