@@ -75,3 +75,10 @@ The snapshot includes JS, TS, JSON, HTML, CSS, Markdown and SVG source files, up
 Run `npm test` for local checks or `FIRSTRUN_DOCKER=1 npm test` for the full suite. For a parser bug, include a minimal README section, the relevant scripts and the expected result. Please remove credentials and private project data.
 
 [MIT license](LICENSE)
+
+## Architecture at a glance
+
+```mermaid
+flowchart TD
+    A["Read setup instructions"] --> B["Run original and proposed commands in separate containers"] --> C["Check HTTP response"]
+```
