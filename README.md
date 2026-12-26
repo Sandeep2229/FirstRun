@@ -8,26 +8,12 @@ FirstRun compares npm setup instructions with your package scripts. When a start
 
 [Example failure](demo/README.md) · [Instruction parser](inspect.js) · [Container probe](runner.cjs) · [Regression tests](tests.js)
 
-## See a broken quickstart
+## 30-second demo
 
-Install Node.js 22 or later. No npm dependencies are needed.
-
-```sh
-git clone https://github.com/Sandeep2229/FirstRun.git
-cd FirstRun
-node cli.js check demo
-```
-
-The [demo README](demo/README.md) deliberately says `npm run dev`. Its [package.json](demo/package.json) only defines `start`. The check exits with code 1.
-
-To verify the proposed correction, start Docker and run the following commands.
-
-```sh
-docker pull node:22-alpine
-node cli.js check demo --verify
-```
+The [example README](demo/README.md) says `npm run dev`, but [package.json](demo/package.json) only defines `start`. FirstRun tries the original and suggested commands in separate Docker containers and checks `/health`.
 
 ```text
+$ node cli.js check demo --verify
 FirstRun  /  README.md
   L5  npm install
   L6  npm run dev
@@ -37,7 +23,20 @@ FAIL  original  No successful HTTP response at 3000/health
 PASS  repair  HTTP 2xx
 ```
 
-The repair changes the command plan in memory. Your files stay untouched. The check still exits 1 until you correct the README. Change line 6 in the demo to `npm run start` and repeat to see a passing check.
+The suggested command starts the app, and the health endpoint responds successfully. FirstRun leaves the README untouched and exits with code 1 until the documented command is fixed.
+
+### Try it locally
+
+With Node.js 22 or later and Docker running:
+
+```sh
+git clone https://github.com/Sandeep2229/FirstRun.git
+cd FirstRun
+docker pull node:22-alpine
+node cli.js check demo --verify
+```
+
+Change `npm run dev` to `npm run start` in `demo/README.md` and rerun the check. The original instructions now pass and FirstRun exits with code 0.
 
 ## Check your project
 
