@@ -10,7 +10,11 @@ export function inspect(root) {
   let section = 0, fence = '', shell = false, port = 3000, path = '/'
   for (const [i, raw] of lines.entries()) {
     const line = raw.trim()
-    if (fence && line === fence) { fence = ''; continue }
+    if (fence && line.length >= fence.length &&
+        [...line].every(character => character === fence[0])) {
+      fence = ''
+      continue
+    }
     if (!fence) {
       const block = line.match(/^([~]{3,}|[\x60]{3,})(.*)$/)
       if (block) {

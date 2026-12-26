@@ -72,3 +72,16 @@ test('keeps query-only probes and excludes trailing prose punctuation', t => {
   const result = fixture(t, 'npm start\n~~~\nTry http://127.0.0.1:3000?ready=true.\n~~~text')
   assert.equal(result.path, '/?ready=true')
 })
+
+test('accepts a closing fence longer than its opener',t=>{
+  const result=fixture(t,'npm start\n~~~~\nOpen http://localhost:4200/ready\n~~~text')
+  assert.deepEqual(result.problems,[])
+  assert.equal(result.port,4200)
+  assert.equal(result.path,'/ready')
+})
+
+test('rejects a false closing fence with trailing text',t=>{
+  const result=fixture(t,'npm start\n~~~~ trailing text\nOpen http://localhost:4200/ready')
+  assert.equal(result.port,3000)
+  assert.equal(result.problems.length,2)
+})
