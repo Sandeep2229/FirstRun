@@ -5,6 +5,7 @@ export function inspect(root) {
   const readme = readFileSync(join(root, 'README.md'), 'utf8')
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
   const scripts = Object.keys(pkg.scripts ?? {})
+  if (!scripts.includes('start') && existsSync(join(root, 'server.js'))) scripts.push('start')
   const lines = readme.split(/\r?\n/)
   const steps = [], problems = []
   let section = 0, fence = '', shell = false, port = 3000, path = '/'
@@ -46,8 +47,7 @@ export function inspect(root) {
     }
     steps.push({line:number, command})
     const script = match[2] || (match[1] === 'start' ? 'start' : null)
-    if (script && !scripts.includes(script) &&
-        !(script === 'start' && existsSync(join(root,'server.js')))) {
+    if (script && !scripts.includes(script)) {
       const choices = scripts.filter(s => ['start','dev','serve'].includes(s))
       const fix = choices.length === 1 && ['start','dev','serve'].includes(script)
         ? 'npm run ' + choices[0] : undefined

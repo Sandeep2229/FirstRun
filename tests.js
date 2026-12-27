@@ -6,11 +6,12 @@ import {join} from 'node:path'
 import {spawnSync} from 'node:child_process'
 import {inspect} from './inspect.js'
 
-function fixture(t, commands, scripts={start:'node server.js'}) {
+function fixture(t, commands, scripts={start:'node server.js'}, server=false) {
   const root=mkdtempSync(join(tmpdir(),'first-'))
   t.after(()=>rmSync(root,{recursive:true,force:true}))
   writeFileSync(join(root,'README.md'),'## Getting Started\r\n~~~bash\r\n'+commands+'\r\n~~~\r\n## Deploy\n~~~sh\nnpm run other\n~~~')
   writeFileSync(join(root,'package.json'),JSON.stringify({scripts}))
+  if(server) writeFileSync(join(root,'server.js'),'')
   return inspect(root)
 }
 function run(dir,...args){
@@ -84,4 +85,14 @@ test('rejects a false closing fence with trailing text',t=>{
   const result=fixture(t,'npm start\n~~~~ trailing text\nOpen http://localhost:4200/ready')
   assert.equal(result.port,3000)
   assert.equal(result.problems.length,2)
+})
+
+test('recognizes npm’s implicit start script in both command forms',t=>{
+  assert.deepEqual(fixture(t,'npm start',{},true).problems,[])
+  assert.deepEqual(fixture(t,'npm run start',{},true).problems,[])
+})
+
+test('considers implicit start when suggesting a missing server command repair',t=>{
+  assert.equal(fixture(t,'npm run dev',{},true).problems[0].fix,'npm run start')
+  assert.equal(fixture(t,'npm run dev',{serve:'node other.js'},true).problems[0].fix,undefined)
 })
