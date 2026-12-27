@@ -38,7 +38,7 @@ export function inspect(root) {
       continue
     }
     if (!section || !shell || !line || line.startsWith('#')) continue
-    const command = line.replace(/^\$\s+/, '')
+    const command = line.replace(/^\$[ \t]+/, '').replace(/[ \t]+/g, ' ')
     const match = command.match(/^npm (install|i|ci|start|run ([a-zA-Z0-9_:.~-]+))$/)
     const number = i + 1
     if (!match) {

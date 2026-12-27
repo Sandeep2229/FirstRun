@@ -57,7 +57,7 @@ test('offline repair and corrected README',{skip:!process.env.FIRSTRUN_DOCKER},t
   const root=mkdtempSync(join(tmpdir(),'first-'))
   t.after(()=>rmSync(root,{recursive:true,force:true}))
   cpSync('demo',root,{recursive:true})
-  writeFileSync(join(root,'README.md'),original.replace('npm run dev','npm run start'))
+  writeFileSync(join(root,'README.md'),original.replace('npm run dev','npm   run\tstart'))
   const fixed=run(root,'--verify')
   assert.equal(fixed.status,0,fixed.stdout)
   assert.equal(JSON.parse(fixed.stdout).original.passed,true)
@@ -95,4 +95,19 @@ test('recognizes npm’s implicit start script in both command forms',t=>{
 test('considers implicit start when suggesting a missing server command repair',t=>{
   assert.equal(fixture(t,'npm run dev',{},true).problems[0].fix,'npm run start')
   assert.equal(fixture(t,'npm run dev',{serve:'node other.js'},true).problems[0].fix,undefined)
+})
+
+test('accepts shell whitespace and normalizes the execution plan',t=>{
+  const result=fixture(t,'$ npm\t install\nnpm   run\tstart')
+  assert.deepEqual(result.problems,[])
+  assert.deepEqual(result.steps.map(step=>step.command),['npm install','npm run start'])
+})
+
+test('reports a missing lockfile with tab-separated npm ci',t=>{
+  const result=fixture(t,'npm\tci\nnpm start')
+  assert.deepEqual(result.problems,[{line:3,reason:'npm ci needs a lockfile'}])
+})
+
+test('does not accept shell operators separated by tabs',t=>{
+  assert.match(fixture(t,'npm\tstart\t&&\techo done').problems[0].reason,/Unsupported/)
 })
