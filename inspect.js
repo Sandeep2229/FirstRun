@@ -11,13 +11,14 @@ export function inspect(root) {
   let section = 0, fence = '', shell = false, port = 3000, path = '/'
   for (const [i, raw] of lines.entries()) {
     const line = raw.trim()
-    if (fence && line.length >= fence.length &&
+    const indent = raw.match(/^ */)[0].length
+    if (fence && indent <= 3 && line.length >= fence.length &&
         [...line].every(character => character === fence[0])) {
       fence = ''
       continue
     }
     if (!fence) {
-      const block = line.match(/^([~]{3,}|[\x60]{3,})(.*)$/)
+      const block = indent <= 3 && line.match(/^([~]{3,}|[\x60]{3,})(.*)$/)
       if (block) {
         fence = block[1]
         shell = /^(sh|bash|shell|console)?$/i.test(block[2].trim())
@@ -66,3 +67,4 @@ export function inspect(root) {
   if (port < 1 || port > 65535) problems.push({reason:'Invalid HTTP port'})
   return {steps,problems,port,path}
 }
+
