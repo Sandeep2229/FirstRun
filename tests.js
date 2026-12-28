@@ -6,10 +6,10 @@ import {join} from 'node:path'
 import {spawnSync} from 'node:child_process'
 import {inspect} from './inspect.js'
 
-function fixture(t, commands, scripts={start:'node server.js'}, server=false) {
+function fixture(t, commands, scripts={start:'node server.js'}, server=false, heading='## Getting Started') {
   const root=mkdtempSync(join(tmpdir(),'first-'))
   t.after(()=>rmSync(root,{recursive:true,force:true}))
-  writeFileSync(join(root,'README.md'),'## Getting Started\r\n~~~bash\r\n'+commands+'\r\n~~~\r\n## Deploy\n~~~sh\nnpm run other\n~~~')
+  writeFileSync(join(root,'README.md'),heading+'\r\n~~~bash\r\n'+commands+'\r\n~~~\r\n## Deploy\n~~~sh\nnpm run other\n~~~')
   writeFileSync(join(root,'package.json'),JSON.stringify({scripts}))
   if(server) writeFileSync(join(root,'server.js'),'')
   return inspect(root)
@@ -110,4 +110,10 @@ test('reports a missing lockfile with tab-separated npm ci',t=>{
 
 test('does not accept shell operators separated by tabs',t=>{
   assert.match(fixture(t,'npm\tstart\t&&\techo done').problems[0].reason,/Unsupported/)
+})
+
+test('recognizes a Setext getting-started heading and stops at the next peer heading',t=>{
+  const result=fixture(t,'npm start\n~~~\nDeployment\n----------\n~~~sh\nnpm run other',undefined,false,'Getting Started\n---------------')
+  assert.deepEqual(result.problems,[])
+  assert.deepEqual(result.steps.map(step=>step.command),['npm start'])
 })

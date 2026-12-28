@@ -23,11 +23,14 @@ export function inspect(root) {
         shell = /^(sh|bash|shell|console)?$/i.test(block[2].trim())
         continue
       }
-      const heading = line.match(/^(#+)\s+(.+)/)
-      if (heading) {
-        if (section && heading[1].length <= section) break
-        if (!section && /^(quick[ -]?start|getting started|local setup|installation)\b/i.test(heading[2]))
-          section = heading[1].length
+      const heading = line.match(/^(#{1,6})\s+(.+)/)
+      const underline = line && !heading && !/^[-=]+$/.test(line)
+        ? lines[i + 1]?.match(/^ {0,3}(=+|-+)[ \t]*$/) : null
+      const level = heading ? heading[1].length : underline ? (underline[1][0] === '=' ? 1 : 2) : 0
+      if (level) {
+        if (section && level <= section) break
+        if (!section && /^(quick[ -]?start|getting started|local setup|installation)\b/i.test(heading?.[2] ?? line))
+          section = level
       }
       const url = line.match(/http:\/\/(?:localhost|127\.0\.0\.1):(\d+)([/?][^\s<>"\x60\]\)#]*)?/)
       if (section && url) {
