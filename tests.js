@@ -117,3 +117,14 @@ test('recognizes a Setext getting-started heading and stops at the next peer hea
   assert.deepEqual(result.problems,[])
   assert.deepEqual(result.steps.map(step=>step.command),['npm start'])
 })
+
+test('does not execute a four-space-indented literal fence',t=>{
+  const root=mkdtempSync(join(tmpdir(),'first-'))
+  t.after(()=>rmSync(root,{recursive:true,force:true}))
+  writeFileSync(join(root,'README.md'),'## Getting Started\n\n    ~~~sh\n    npm start\n    ~~~\n')
+  writeFileSync(join(root,'package.json'),JSON.stringify({scripts:{start:'node server.js'}}))
+  const result=inspect(root)
+  assert.deepEqual(result.steps,[])
+  assert.deepEqual(result.problems,[{reason:'No supported npm steps in a setup section'}])
+})
+
